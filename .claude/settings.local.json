@@ -6,7 +6,8 @@
       "Bash(dotnet add *)",
       "Bash(dotnet build *)",
       "Bash(dotnet tool *)",
-      "Bash(dotnet ef *)"
+      "Bash(dotnet ef *)",
+      "Bash(dotnet test *)"
     ]
   }
 }
