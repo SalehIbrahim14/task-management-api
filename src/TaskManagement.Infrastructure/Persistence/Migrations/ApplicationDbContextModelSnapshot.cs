@@ -264,6 +264,10 @@ namespace TaskManagement.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("Name")
+                        .IsUnique()
+                        .HasDatabaseName("IX_Projects_Name_Unique");
+
                     b.ToTable("Projects");
                 });
 
@@ -301,6 +305,10 @@ namespace TaskManagement.Infrastructure.Persistence.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("ProjectId");
+
+                    b.HasIndex("Title", "ProjectId")
+                        .IsUnique()
+                        .HasDatabaseName("IX_Tasks_Title_ProjectId_Unique");
 
                     b.ToTable("Tasks", (string)null);
                 });

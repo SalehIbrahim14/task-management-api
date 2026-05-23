@@ -1,6 +1,8 @@
 using MediatR;
+using Microsoft.Extensions.Options;
 using TaskManagement.Application.Common.Exceptions;
 using TaskManagement.Application.Common.Interfaces;
+using TaskManagement.Application.Common.Settings;
 using TaskManagement.Application.Features.Tasks.DTOs;
 using TaskManagement.Domain.Interfaces.Repositories;
 
@@ -11,15 +13,18 @@ public class GetTasksByProjectQueryHandler : IRequestHandler<GetTasksByProjectQu
     private readonly ITaskRepository _taskRepository;
     private readonly IProjectRepository _projectRepository;
     private readonly ICacheService _cacheService;
+    private readonly CacheSettings _cacheSettings;
 
     public GetTasksByProjectQueryHandler(
         ITaskRepository taskRepository,
         IProjectRepository projectRepository,
-        ICacheService cacheService)
+        ICacheService cacheService,
+        IOptions<CacheSettings> cacheSettings)
     {
         _taskRepository = taskRepository;
         _projectRepository = projectRepository;
         _cacheService = cacheService;
+        _cacheSettings = cacheSettings.Value;
     }
 
     public async Task<IReadOnlyList<TaskDto>> Handle(GetTasksByProjectQuery request, CancellationToken cancellationToken)
@@ -39,7 +44,11 @@ public class GetTasksByProjectQueryHandler : IRequestHandler<GetTasksByProjectQu
             .ToList()
             .AsReadOnly();
 
-        await _cacheService.SetAsync(cacheKey, (IReadOnlyList<TaskDto>)dtos, TimeSpan.FromMinutes(5), cancellationToken);
+        await _cacheService.SetAsync(
+            cacheKey,
+            (IReadOnlyList<TaskDto>)dtos,
+            TimeSpan.FromMinutes(_cacheSettings.TaskListExpiryMinutes),
+            cancellationToken);
 
         return dtos;
     }

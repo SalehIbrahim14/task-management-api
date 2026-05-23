@@ -1,5 +1,6 @@
 using FluentAssertions;
 using Moq;
+using TaskManagement.Application.Common.Exceptions;
 using TaskManagement.Application.Common.Interfaces;
 using TaskManagement.Application.Features.Projects.Commands.CreateProject;
 using TaskManagement.Domain.Entities;
@@ -33,9 +34,11 @@ public class CreateProjectCommandHandlerTests
         var command = new CreateProjectCommand("Test Project", "Description", OwnerId: 1);
 
         _projectRepositoryMock
+            .Setup(r => r.ExistsWithNameAsync(command.Name, null, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(false);
+        _projectRepositoryMock
             .Setup(r => r.AddAsync(It.IsAny<Project>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync((Project p, CancellationToken _) => p);
-
         _unitOfWorkMock
             .Setup(u => u.SaveChangesAsync(It.IsAny<CancellationToken>()))
             .ReturnsAsync(1);
@@ -49,10 +52,27 @@ public class CreateProjectCommandHandlerTests
     }
 
     [Fact]
+    public async Task Handle_DuplicateName_ThrowsConflictException()
+    {
+        var command = new CreateProjectCommand("Existing Project", null, OwnerId: 1);
+
+        _projectRepositoryMock
+            .Setup(r => r.ExistsWithNameAsync(command.Name, null, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(true);
+
+        var act = () => _handler.Handle(command, CancellationToken.None);
+
+        await act.Should().ThrowAsync<ConflictException>();
+    }
+
+    [Fact]
     public async Task Handle_ValidCommand_CallsSaveChanges()
     {
         var command = new CreateProjectCommand("Test Project", null, OwnerId: 1);
 
+        _projectRepositoryMock
+            .Setup(r => r.ExistsWithNameAsync(command.Name, null, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(false);
         _projectRepositoryMock
             .Setup(r => r.AddAsync(It.IsAny<Project>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync((Project p, CancellationToken _) => p);
@@ -67,6 +87,9 @@ public class CreateProjectCommandHandlerTests
     {
         var command = new CreateProjectCommand("Test Project", null, OwnerId: 1);
 
+        _projectRepositoryMock
+            .Setup(r => r.ExistsWithNameAsync(command.Name, null, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(false);
         _projectRepositoryMock
             .Setup(r => r.AddAsync(It.IsAny<Project>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync((Project p, CancellationToken _) => p);

@@ -6,6 +6,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.IdentityModel.Tokens;
 using TaskManagement.Application.Common.Interfaces;
+using TaskManagement.Application.Common.Settings;
 using TaskManagement.Domain.Interfaces;
 using TaskManagement.Domain.Interfaces.Repositories;
 using TaskManagement.Infrastructure.Persistence;
@@ -36,6 +37,8 @@ public static class DependencyInjection
         .AddEntityFrameworkStores<ApplicationDbContext>()
         .AddDefaultTokenProviders();
 
+        services.Configure<CacheSettings>(configuration.GetSection(nameof(CacheSettings)));
+
         var jwtSettings = configuration.GetSection(nameof(JwtSettings));
         services.Configure<JwtSettings>(jwtSettings);
 
@@ -59,14 +62,29 @@ public static class DependencyInjection
             };
         });
 
-        services.AddStackExchangeRedisCache(options =>
-            options.Configuration = configuration.GetConnectionString("Redis"));
+        RegisterCacheService(services, configuration);
 
         services.AddScoped<IProjectRepository, ProjectRepository>();
         services.AddScoped<ITaskRepository, TaskRepository>();
         services.AddScoped<IJwtTokenService, JwtTokenService>();
-        services.AddScoped<ICacheService, RedisCacheService>();
 
         return services;
+    }
+
+    private static void RegisterCacheService(IServiceCollection services, IConfiguration configuration)
+    {
+        var cachingServer = configuration["CachingServer"] ?? "Memory";
+
+        if (cachingServer.Equals("Redis", StringComparison.OrdinalIgnoreCase))
+        {
+            services.AddStackExchangeRedisCache(options =>
+                options.Configuration = configuration.GetConnectionString("Redis"));
+            services.AddScoped<ICacheService, RedisCacheService>();
+        }
+        else
+        {
+            services.AddMemoryCache();
+            services.AddScoped<ICacheService, MemoryCacheService>();
+        }
     }
 }

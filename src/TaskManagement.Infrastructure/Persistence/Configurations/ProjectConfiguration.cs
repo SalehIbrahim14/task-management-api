@@ -14,11 +14,18 @@ public class ProjectConfiguration : IEntityTypeConfiguration<Project>
             .IsRequired()
             .HasMaxLength(200);
 
+        builder.HasIndex(p => p.Name)
+            .IsUnique()
+            .HasDatabaseName("IX_Projects_Name_Unique");
+
         builder.Property(p => p.Description)
             .HasMaxLength(1000);
 
         builder.Property(p => p.CreatedAt)
             .IsRequired();
+
+        builder.Navigation(p => p.Tasks)
+            .UsePropertyAccessMode(PropertyAccessMode.Field);
 
         builder.HasMany(p => p.Tasks)
             .WithOne(t => t.Project)

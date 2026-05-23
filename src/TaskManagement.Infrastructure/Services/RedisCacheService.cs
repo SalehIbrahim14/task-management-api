@@ -16,8 +16,15 @@ public class RedisCacheService : ICacheService
 
     public async Task<T?> GetAsync<T>(string key, CancellationToken cancellationToken = default)
     {
-        var data = await _cache.GetStringAsync(key, cancellationToken);
-        return data is null ? default : JsonSerializer.Deserialize<T>(data, _jsonOptions);
+        try
+        {
+            var data = await _cache.GetStringAsync(key, cancellationToken);
+            return data is null ? default : JsonSerializer.Deserialize<T>(data, _jsonOptions);
+        }
+        catch
+        {
+            return default;
+        }
     }
 
     public async Task SetAsync<T>(string key, T value, TimeSpan? expiry = null, CancellationToken cancellationToken = default)

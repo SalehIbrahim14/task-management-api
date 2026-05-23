@@ -2,6 +2,7 @@ using System.Net;
 using System.Text.Json;
 using TaskManagement.Application.Common.Exceptions;
 using TaskManagement.Application.Common.Models;
+using TaskManagement.Domain.Exceptions;
 using ValidationException = TaskManagement.Application.Common.Exceptions.ValidationException;
 
 namespace TaskManagement.API.Middleware;
@@ -40,6 +41,8 @@ public class ExceptionHandlingMiddleware
                 ApiResponse<object>.Fail(ex.Message)),
             ValidationException ex => (HttpStatusCode.BadRequest,
                 ApiResponse<object>.Fail("Validation failed.", ex.Errors)),
+            DomainException ex => (HttpStatusCode.BadRequest,
+                ApiResponse<object>.Fail("Validation failed.", [ex.Message])),
             ConflictException ex => (HttpStatusCode.Conflict,
                 ApiResponse<object>.Fail(ex.Message)),
             UnauthorizedAccessException => (HttpStatusCode.Unauthorized,
