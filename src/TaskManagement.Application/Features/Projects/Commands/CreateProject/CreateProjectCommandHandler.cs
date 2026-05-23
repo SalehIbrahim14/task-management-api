@@ -1,4 +1,5 @@
 using MediatR;
+using TaskManagement.Application.Common.Exceptions;
 using TaskManagement.Application.Common.Interfaces;
 using TaskManagement.Application.Features.Projects.DTOs;
 using TaskManagement.Domain.Entities;
@@ -25,6 +26,9 @@ public class CreateProjectCommandHandler : IRequestHandler<CreateProjectCommand,
 
     public async Task<ProjectDto> Handle(CreateProjectCommand request, CancellationToken cancellationToken)
     {
+        if (await _projectRepository.ExistsWithNameAsync(request.Name, cancellationToken: cancellationToken))
+            throw new ConflictException($"A project with the name '{request.Name}' already exists.");
+
         var project = new Project(request.Name, request.Description, request.OwnerId);
 
         await _projectRepository.AddAsync(project, cancellationToken);

@@ -16,7 +16,7 @@ public class CreateTaskCommandHandler(
 {
     public async Task<TaskDto> Handle(CreateTaskCommand request, CancellationToken cancellationToken)
     {
-        var project = await projectRepository.GetByIdAsync(request.ProjectId, cancellationToken)
+        var project = await projectRepository.GetByIdIncludingTaskAsync(request.ProjectId, cancellationToken)
             ?? throw new NotFoundException(nameof(Project), request.ProjectId);
 
         var task = project.AddTask(request.Title, request.Description, request.DueDate, request.Priority);

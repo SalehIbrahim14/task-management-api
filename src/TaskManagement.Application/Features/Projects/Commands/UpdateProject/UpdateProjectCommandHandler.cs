@@ -28,6 +28,9 @@ public class UpdateProjectCommandHandler : IRequestHandler<UpdateProjectCommand,
         var project = await _projectRepository.GetByIdAsync(request.Id, cancellationToken)
             ?? throw new NotFoundException(nameof(Domain.Entities.Project), request.Id);
 
+        if (await _projectRepository.ExistsWithNameAsync(request.Name, excludeId: request.Id, cancellationToken))
+            throw new ConflictException($"A project with the name '{request.Name}' already exists.");
+
         project.Update(request.Name, request.Description);
         _projectRepository.Update(project);
         await _unitOfWork.SaveChangesAsync(cancellationToken);

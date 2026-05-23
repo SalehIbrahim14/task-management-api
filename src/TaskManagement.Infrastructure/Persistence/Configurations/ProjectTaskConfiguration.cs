@@ -26,5 +26,9 @@ public class ProjectTaskConfiguration : IEntityTypeConfiguration<ProjectTask>
         builder.Property(t => t.Priority)
             .IsRequired()
             .HasConversion<string>();
+
+        builder.HasIndex(t => new { t.Title, t.ProjectId })
+            .IsUnique()
+            .HasDatabaseName("IX_Tasks_Title_ProjectId_Unique");
     }
 }

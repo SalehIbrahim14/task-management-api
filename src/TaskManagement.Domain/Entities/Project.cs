@@ -56,6 +56,9 @@ public class Project : AggregateRoot
         if (string.IsNullOrWhiteSpace(title))
             throw new DomainException("Task title cannot be empty.");
 
+        if (_tasks.Any(t => t.Title.Equals(title, StringComparison.OrdinalIgnoreCase)))
+            throw new DomainException($"A task with the title '{title}' already exists in this project.");
+
         var task = new ProjectTask(title, description, dueDate, priority, Id);
         _tasks.Add(task);
 

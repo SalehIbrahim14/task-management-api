@@ -1,6 +1,8 @@
 using MediatR;
+using Microsoft.Extensions.Options;
 using TaskManagement.Application.Common.Exceptions;
 using TaskManagement.Application.Common.Interfaces;
+using TaskManagement.Application.Common.Settings;
 using TaskManagement.Application.Features.Projects.DTOs;
 using TaskManagement.Domain.Interfaces.Repositories;
 
@@ -10,11 +12,16 @@ public class GetProjectByIdQueryHandler : IRequestHandler<GetProjectByIdQuery, P
 {
     private readonly IProjectRepository _projectRepository;
     private readonly ICacheService _cacheService;
+    private readonly CacheSettings _cacheSettings;
 
-    public GetProjectByIdQueryHandler(IProjectRepository projectRepository, ICacheService cacheService)
+    public GetProjectByIdQueryHandler(
+        IProjectRepository projectRepository,
+        ICacheService cacheService,
+        IOptions<CacheSettings> cacheSettings)
     {
         _projectRepository = projectRepository;
         _cacheService = cacheService;
+        _cacheSettings = cacheSettings.Value;
     }
 
     public async Task<ProjectDto> Handle(GetProjectByIdQuery request, CancellationToken cancellationToken)
@@ -28,7 +35,7 @@ public class GetProjectByIdQueryHandler : IRequestHandler<GetProjectByIdQuery, P
             ?? throw new NotFoundException(nameof(Domain.Entities.Project), request.Id);
 
         var dto = new ProjectDto(project.Id, project.Name, project.Description, project.CreatedAt, project.OwnerId);
-        await _cacheService.SetAsync(cacheKey, dto, TimeSpan.FromMinutes(5), cancellationToken);
+        await _cacheService.SetAsync(cacheKey, dto, TimeSpan.FromMinutes(_cacheSettings.ProjectExpiryMinutes), cancellationToken);
 
         return dto;
     }

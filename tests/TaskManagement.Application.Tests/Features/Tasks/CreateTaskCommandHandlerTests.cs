@@ -32,20 +32,25 @@ public class CreateTaskCommandHandlerTests
             _cacheServiceMock.Object);
     }
 
+    private static Project CreateProjectWithId(int id)
+    {
+        var project = new Project("Test Project", null, 1);
+        typeof(Project).GetProperty("Id")!.SetValue(project, id);
+        return project;
+    }
+
     [Fact]
     public async Task Handle_ValidCommand_ReturnsTaskDto()
     {
-        var project = new Project("Test Project", null, 1);
+        var project = CreateProjectWithId(1);
         var command = new CreateTaskCommand("Task 1", "Desc", null, ProjectTaskPriority.High, ProjectId: 1);
 
         _projectRepositoryMock
-            .Setup(r => r.GetByIdAsync(1, It.IsAny<CancellationToken>()))
+            .Setup(r => r.GetByIdIncludingTaskAsync(1, It.IsAny<CancellationToken>()))
             .ReturnsAsync(project);
-
         _taskRepositoryMock
             .Setup(r => r.AddAsync(It.IsAny<ProjectTask>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync((ProjectTask t, CancellationToken _) => t);
-
         _unitOfWorkMock
             .Setup(u => u.SaveChangesAsync(It.IsAny<CancellationToken>()))
             .ReturnsAsync(1);
@@ -65,7 +70,7 @@ public class CreateTaskCommandHandlerTests
         var command = new CreateTaskCommand("Task 1", null, null, ProjectTaskPriority.Low, ProjectId: 99);
 
         _projectRepositoryMock
-            .Setup(r => r.GetByIdAsync(99, It.IsAny<CancellationToken>()))
+            .Setup(r => r.GetByIdIncludingTaskAsync(99, It.IsAny<CancellationToken>()))
             .ReturnsAsync((Project?)null);
 
         var act = () => _handler.Handle(command, CancellationToken.None);
@@ -76,13 +81,12 @@ public class CreateTaskCommandHandlerTests
     [Fact]
     public async Task Handle_ValidCommand_InvalidatesTaskCache()
     {
-        var project = new Project("Test Project", null, 1);
-        var command = new CreateTaskCommand("Task 1", null, null, ProjectTaskPriority.Low, ProjectId: 1);
+        var project = CreateProjectWithId(1);
+        var command = new CreateTaskCommand("Cache Test Task", null, null, ProjectTaskPriority.Low, ProjectId: 1);
 
         _projectRepositoryMock
-            .Setup(r => r.GetByIdAsync(1, It.IsAny<CancellationToken>()))
+            .Setup(r => r.GetByIdIncludingTaskAsync(1, It.IsAny<CancellationToken>()))
             .ReturnsAsync(project);
-
         _taskRepositoryMock
             .Setup(r => r.AddAsync(It.IsAny<ProjectTask>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync((ProjectTask t, CancellationToken _) => t);
