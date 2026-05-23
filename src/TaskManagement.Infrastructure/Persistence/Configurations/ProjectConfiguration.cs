@@ -20,6 +20,9 @@ public class ProjectConfiguration : IEntityTypeConfiguration<Project>
         builder.Property(p => p.CreatedAt)
             .IsRequired();
 
+        builder.Navigation(p => p.Tasks)
+            .UsePropertyAccessMode(PropertyAccessMode.Field);
+
         builder.HasMany(p => p.Tasks)
             .WithOne(t => t.Project)
             .HasForeignKey(t => t.ProjectId)

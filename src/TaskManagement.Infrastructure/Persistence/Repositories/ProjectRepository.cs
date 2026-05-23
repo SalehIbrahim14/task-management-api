@@ -17,7 +17,7 @@ public class ProjectRepository : IProjectRepository
         => await _context.Projects.FirstOrDefaultAsync(p => p.Id == id, cancellationToken);
 
     public async Task<IReadOnlyList<Project>> GetAllAsync(CancellationToken cancellationToken = default)
-        => await _context.Projects.OrderByDescending(p => p.CreatedAt).ToListAsync(cancellationToken);
+        => await _context.Projects.AsNoTracking().OrderByDescending(p => p.CreatedAt).ToListAsync(cancellationToken);
 
     public async Task<Project> AddAsync(Project project, CancellationToken cancellationToken = default)
     {
